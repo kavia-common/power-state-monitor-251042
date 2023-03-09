@@ -80,14 +80,14 @@ static void setModeSettings(int mode)
     char setFlag[30] = {0};
     char deleteFlag[30] = {0};
     switch (mode){
-       case 1:
-           strcpy(setFlag, "/tmp/.power_on");
-           strcpy(deleteFlag,"/tmp/.standby");
+       case 1://CID 46743: Calling risky function
+           strncpy(setFlag, "/tmp/.power_on", sizeof(setFlag) - 1);
+           strncpy(deleteFlag,"/tmp/.standby", sizeof(deleteFlag) - 1);
            printf("setModeSettings: Power ON Mode");
            break;
        case 0:
-           strcpy(setFlag,"/tmp/.standby");
-           strcpy(deleteFlag,"/tmp/.power_on");
+           strncpy(setFlag,"/tmp/.standby", sizeof(setFlag) - 1);
+           strncpy(deleteFlag,"/tmp/.power_on", sizeof(deleteFlag) - 1);
            printf("setModeSettings: STANDBY Mode");
            system("sh /lib/rdk/lightsleep_handler.sh &");
            break;
@@ -164,7 +164,7 @@ int power_monitor_init(void)
     const char *settingsFile = "/opt/uimgr_settings.bin";
     int fd = open(settingsFile, O_RDONLY);
 
-    if (fd > 0) {
+    if (fd >= 0) {
         lseek(fd, 0, SEEK_SET);
         ret = read(fd, &uiSettings, sizeof(uiSettings));
         if (ret == 0) {
@@ -183,9 +183,16 @@ int power_monitor_init(void)
                 setModeSettings(1);
             }
         }
+        //CID 18647: Resource leak
+        close(fd);
     }
     else
-        printf ("%s: power_monitor_init: Unable to open the file /opt/uimgr_settings.bin");
+    {
+        //CID 128591: Missing argument to printf format specifier
+        //CID 32287: Printf arg count mismatch
+        printf ("power_monitor_init: Unable to open the file /opt/uimgr_settings.bin");
+
+    }
     return 0;
 }
 /*********************************************************
@@ -205,7 +212,9 @@ int main(int argc, char *argv[])
     printf("Initializing the lightsleep power notifier..!\n");
     if(IARM_RESULT_SUCCESS != IARM_Bus_Init("IARM_BUS_LIGHTSLEEP_MODULE"))
     {
-        printf("%s : Failed in IARM Bus IARM_Bus_Init..!\n",__FUNCTION__,__LINE__);
+        //CID 128588: Extra argument to printf format specifier
+        //CID 30811: Printf arg count mismatch
+        printf("%s:%d : Failed in IARM Bus IARM_Bus_Init..!\n",__FUNCTION__,__LINE__);
         return 0; 
     }
     /* IARM Bus Connect Call..! */
